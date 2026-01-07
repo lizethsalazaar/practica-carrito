@@ -60,14 +60,26 @@ header {
 }
 
 .btn-cart {
-  position: absolute;
-  right: 0;
-  padding: 10px 10px;
+  position: relative;
   background-color: white;
-  border-radius: 50%;
+  padding: 10px 10px;
   cursor: pointer;
   border: none;
+  border-radius: 50%;
 }
+
+.cart-badge {
+  position: absolute;
+  top: -5px;
+  right: -8px;
+  background-color: red;
+  color: white;
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
 
 .btn-cart i {
   font-size: 30px;
@@ -128,6 +140,10 @@ header {
   border: none;
 }
 
+.btn-remove i{
+  color: white;
+}
+
 .btn-pay{
   background-color: black;
   color: white;
@@ -138,25 +154,32 @@ header {
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
 }
 
 .modal-content {
   position: relative;
   background: white;
+  width: 90%;
+  max-width: 410px;
+  max-height: 80vh;
+  overflow-y: auto;
   margin: 10% auto;
   padding: 20px;
-  max-width: 400px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .item-product {
-  margin-bottom: 10px;
+  margin-bottom: 15px;
 }
 
 .quantity-row {
   display: flex;
   align-items: center;
-  gap: 90px;
+  justify-content: space-between;
 }
 
 .quantity-text {
@@ -169,4 +192,51 @@ header {
 .icon-trash{
   color: white;
   font-size: 20px;
+}
+
+.name-product{
+  display: flex;
+  justify-content: space-between;
+}
+
+.cart-total{
+  text-align: right;
+}
+
+.modal-name{
+  font-size: 18px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.modal-input{
+  background-color: white;
+  font-size: 16px;
+  padding: 4px;
+}
+
+.btn-modal{
+  color: white;
+  background-color: black;
+  border: none;
+}
+
+.product-subtotal{
+  text-align: right;
+  padding-bottom: 6px;
+  font-weight: 480;
+}
+
+.modal-stock{
+  padding-bottom: 10px;
+}
+
+.buttons-modal{
+  margin-top: 15px; 
+  display: flex; 
+  gap: 10px;
+}
+
+.product-name{
+  margin-bottom: 2px;
 }

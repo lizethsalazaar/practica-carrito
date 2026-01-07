@@ -19,13 +19,17 @@ const initialProducts = [
   { id: 6, image: img6, name: "Livesso", description: "Blazer negro de ajuste regular corto.", price: 2100, stock: 3 },
   { id: 7, image: img8, name: "Solezae Zuecos", description: "Plataforma gruesa tipo boston.", price: 3500, stock: 6 },
   { id: 8, image: img1, name: "Short Rayas", description: "Short azul con rayas blancas y pinzas.", price: 850, stock: 8 },
-  { id: 9, image: img4, name: "La Costa", description: "Bolso de hombro elegante de piel.", price: 2700, stock: 9 },
+  { id: 9, image: img4, name: "La Costa", description: "Boso de hombro elegante de piel.", price: 2700, stock: 9 },
 ];
 
 function App() {
   const [products, setProducts] = useState(initialProducts);
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
+
+  const [showQuantityModal, setShowQuantityModal] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [desiredQuantity, setDesiredQuantity] = useState(1);
 
   useEffect(() => {
     const savedCart = JSON.parse(localStorage.getItem("cart"));
@@ -36,37 +40,47 @@ function App() {
     localStorage.setItem("cart", JSON.stringify(cart));
   }, [cart]);
 
-  const addToCart = (productId) => {
+  const getAvailableStock = (productId) => {
     const product = products.find(p => p.id === productId);
+    const item = cart.find(p => p.id === productId);
+    return item ? product.stock - item.quantity : product.stock;
+  };
 
-    if (product.stock <= 0) {
-      alert("Lo sentimos, no hay productos disponibles en el stock");
+  const handleAddClick = (product) => {
+    setSelectedProduct(product);
+    setDesiredQuantity(1);
+    setShowQuantityModal(true);
+  };
+
+  const addToCartWithQuantity = () => {
+    const product = selectedProduct;
+    const quantityToAdd = Math.min(desiredQuantity, getAvailableStock(product.id));
+
+    if (quantityToAdd <= 0) {
+      alert("Ya no hay productos en el stock");
+      setShowQuantityModal(false);
       return;
     }
 
-    const item = cart.find(p => p.id === productId);
+    const item = cart.find(p => p.id === product.id);
 
     if (item) {
-      if (item.quantity < product.stock) {
-        setCart(cart.map(p =>
-          p.id === productId ? { ...p, quantity: p.quantity + 1 } : p
-        ));
-      }
+      setCart(cart.map(p =>
+        p.id === product.id ? { ...p, quantity: p.quantity + quantityToAdd } : p
+      ));
     } else {
-      setCart([...cart, { ...product, quantity: 1 }]);
+      setCart([...cart, { ...product, quantity: quantityToAdd }]);
     }
 
-    setProducts(products.map(p =>
-      p.id === productId ? { ...p, stock: p.stock - 1 } : p
-    ));
+    setShowQuantityModal(false);
   };
 
   const changeQuantity = (itemId, delta) => {
     const item = cart.find(p => p.id === itemId);
     const product = products.find(p => p.id === itemId);
 
-    if (delta > 0 && product.stock <= 0) {
-      alert("Ya no quedan mas productos en el stock");
+    if (delta > 0 && item.quantity >= product.stock) {
+      alert("Lo sentimos, ya no quedan mas productos en el stock");
       return;
     }
 
@@ -78,26 +92,24 @@ function App() {
       setCart(cart.map(p =>
         p.id === itemId ? { ...p, quantity: newQuantity } : p
       ));
-      setProducts(products.map(p =>
-        p.id === itemId ? { ...p, stock: p.stock - delta } : p
-      ));
     }
   };
 
   const removeItem = (id) => {
-    const item = cart.find(p => p.id === id);
-    setProducts(products.map(p =>
-      p.id === id ? { ...p, stock: p.stock + item.quantity } : p
-    ));
     setCart(cart.filter(p => p.id !== id));
   };
 
   const total = cart.reduce((sum, p) => sum + p.price * p.quantity, 0);
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const pay = () => {
-    alert("Pago completado con exito");
+    setProducts(products.map(product => {
+      const item = cart.find(p => p.id === product.id);
+      return item ? { ...product, stock: product.stock - item.quantity } : product;
+    }));
+
+    alert("El pago ha sido completado con exito");
     setCart([]);
-    setProducts(initialProducts);
     setShowCart(false);
   };
 
@@ -108,27 +120,33 @@ function App() {
           <h1>zeth</h1>
           <button className="btn-cart" onClick={() => setShowCart(true)}>
             <i className="fa-solid fa-cart-shopping"></i>
+            {totalItems > 0 && <span className="cart-badge">{totalItems}</span>}
           </button>
         </div>
       </header>
 
       <main className="products">
-        {products.map(product => (
-          <div key={product.id} className="card">
-            <img src={product.image} alt={product.name} className="img" />
-            <h3>{product.name}</h3>
-            <p>{product.description}</p>
-            <p>Precio: ${product.price}</p>
-            <p>Stock: {product.stock}</p>
-            <button
-              className="btn-add"
-              onClick={() => addToCart(product.id)}
-              disabled={product.stock === 0}
-            >
-              {product.stock === 0 ? "Sin stock" : "Agregar"}
-            </button>
-          </div>
-        ))}
+        {products.map(product => {
+          const availableStock = getAvailableStock(product.id);
+
+          return (
+            <div key={product.id} className="card">
+              <img src={product.image} alt={product.name} className="img" />
+              <h3 className="product-name">{product.name}</h3>
+              <p>{product.description}</p>
+              <p>Precio: ${product.price}</p>
+              <p>Stock: {availableStock}</p>
+
+              <button
+                className="btn-add"
+                onClick={() => handleAddClick(product)}
+                disabled={availableStock === 0}
+              >
+                {availableStock === 0 ? "Sin stock" : "Agregar"}
+              </button>
+            </div>
+          );
+        })}
       </main>
 
       {showCart && (
@@ -141,26 +159,59 @@ function App() {
 
             {cart.map(item => (
               <div key={item.id} className="item-product">
-                <strong className="name-product">{item.name}</strong>
+                <strong className="name-product">
+                  <span className="product-name">{item.name}</span>
+                  <span className="product-price">Precio: ${item.price}</span>
+                </strong>
 
                 <div className="quantity-row">
-                  <p className="quantity-text">
-                    Cantidad:
-                    <button className="btn-quantity" onClick={() => changeQuantity(item.id, -1)}>-</button>
-                    {item.quantity}
-                    <button className="btn-quantity" onClick={() => changeQuantity(item.id, 1)}>+</button>
-                  </p>
-                  <button className="btn-remove" onClick={() => removeItem(item.id)}>
-                    <i className="fa-regular fa-trash-can icon-trash"></i>
-                  </button>
+                  <div className="quantity-buttons">
+                    <p>Cantidad:
+                      <button className="btn-quantity" onClick={() => changeQuantity(item.id, -1)}>-</button>
+                      <span>{item.quantity}</span>
+                      <button className="btn-quantity" onClick={() => changeQuantity(item.id, 1)}>+</button>
+                    </p>
+                  </div>
+                  <div>
+                    <button className="btn-remove" onClick={() => removeItem(item.id)}>
+                      <i className="fa-regular fa-trash-can"></i>
+                    </button>
+                  </div>
                 </div>
-
+                <p className="product-subtotal">Subtotal: ${item.price * item.quantity}</p>
                 <hr />
               </div>
             ))}
 
-            <h3>Total: ${total}</h3>
-            {cart.length > 0 && <button className="btn-pay" onClick={pay}>Proceder al pago</button>}
+            <h3 className="cart-total">Total: ${total}</h3>
+            {cart.length > 0 && (
+              <button className="btn-pay" onClick={pay}>
+                Proceder al pago
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showQuantityModal && selectedProduct && (
+        <div className="modal">
+          <div className="modal-content">
+            <h3 className="modal-name">{selectedProduct.name}</h3>
+            <p className="modal-stock">Stock disponible: {getAvailableStock(selectedProduct.id)}</p>
+
+            <input
+            className="modal-input"
+              type="number"
+              min="1"
+              max={getAvailableStock(selectedProduct.id)}
+              value={desiredQuantity}
+              onChange={(e) => setDesiredQuantity(Number(e.target.value))}
+            />
+
+            <div className="buttons-modal">
+              <button className="btn-modal" onClick={addToCartWithQuantity}>Agregar</button>
+              <button className="btn-modal" onClick={() => setShowQuantityModal(false)}>Cancelar</button>
+            </div>
           </div>
         </div>
       )}
